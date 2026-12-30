@@ -39,23 +39,6 @@ The entire multi-agent orchestration runs as a containerized FastAPI service on 
 
 ---
 
-## 👩‍💻 Created by Robina Mirbahar
-
-<div align="center">
-
-### Google Developer Expert in Machine Learning · Cloud Engineer
-
-[![Twitter](https://img.shields.io/badge/Twitter-@robinamirbahar-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/robinamirbahar)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-robinamirbahar-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/robinamirbahar)
-[![GitHub](https://img.shields.io/badge/GitHub-robinamirbahar-333?style=for-the-badge&logo=github&logoColor=white)](https://github.com/robinamirbahar)
-[![Instagram](https://img.shields.io/badge/Instagram-robinamirbahar-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/robinamirbahar)
-
-</div>
-
-**Robina Mirbahar** is a Google Developer Expert in Machine Learning and Cloud Engineer who built Comic Studio AI from the ground up for the **Gemini Live Agent Challenge**. With deep expertise in multi-agent systems, cloud architecture, and generative AI, Robina designed and implemented every component — from the frontend UI to the backend microservices, from agent coordination logic to deployment on Google Cloud Run.
-
----
-
 ## 📋 Table of Contents
 
 - [✨ Features](#-features)
@@ -553,5 +536,6 @@ Distributed under the **Apache 2.0 License**. See [`LICENSE`](LICENSE) for detai
 
 ⭐ **Star this repo if you found it useful!**
 🐛 **Found a bug? [Report it here](https://github.com/RobinaMirbahar/Comic-Studio-Ai/issues)**
+🍌 **Check out the new Nano Banana project: [embroidery-samurai-nano-banana-veo](https://github.com/RobinaMirbahar/embroidery-samurai-nano-banana-veo)**
 
 </div>

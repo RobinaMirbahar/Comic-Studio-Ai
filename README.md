@@ -268,6 +268,8 @@ comic-studio-ai/
 │   ├── api.md
 │   ├── architecture.md
 │   └── deployment.md
+├── tests/
+│   └── test_panel_reconciliation.py  # Panel/dialogue reconciliation unit tests
 ├── main.py                    # FastAPI application
 ├── requirements.txt
 ├── Dockerfile
@@ -419,29 +421,20 @@ For detailed steps, see the [Deployment Guide](docs/deployment.md).
 
 ## 🧪 Testing
 
+Run the offline unit test suite (no live API key required):
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Or with `pytest`:
+
 ```bash
 pip install pytest
 pytest tests/
 ```
 
-The core test verifies the `/generate-story` endpoint returns a valid story structure:
-
-```python
-def test_generate_story():
-    response = client.post("/generate-story", json={
-        "topic": "test",
-        "language": "en",
-        "panels": 4
-    })
-    assert response.status_code == 200
-    story = response.json().get("story", {})
-    assert "title" in story
-    assert "characters" in story
-    assert "plot" in story
-    assert len(story["plot"]) == 4
-```
-
-> **Note:** Tests make real API calls when a valid `GEMINI_API_KEY` is set. To run without cost, mock the API call or set a dummy key and expect an auth error.
+The test suite covers panel/dialogue reconciliation (including duplicate/missing panel numbering edge cases like `1, 2, 2, 4`) with mocked Gemini calls so tests run fast and free.
 
 ---
 
@@ -483,6 +476,8 @@ If Comic Studio AI helps you create something amazing, the best way to support i
 
 Every star genuinely helps — thank you! 🙏
 
+---
+
 ## 🤝 Contributing
 
 Contributions are welcome and appreciated!
@@ -520,7 +515,7 @@ Distributed under the **Apache 2.0 License**. See [`LICENSE`](LICENSE) for detai
 
 ### 🍌 Powered by nano-banana-pro-preview
 
-**Built with 💖 by [Robina Mirbahar](https://github.com/robinamirbahar)**
+**Built with 💖 by [Robina Mirbahar](https://github.com/RobinaMirbahar)**<br/>
 *Google Developer Expert in Machine Learning · Cloud Engineer*
 
 > *"Turning 🐭 mouse on road into 🎨 comic magic!"*
@@ -534,8 +529,8 @@ Distributed under the **Apache 2.0 License**. See [`LICENSE`](LICENSE) for detai
 
 ---
 
-⭐ **Star this repo if you found it useful!**
-🐛 **Found a bug? [Report it here](https://github.com/RobinaMirbahar/Comic-Studio-Ai/issues)**
+⭐ **Star this repo if you found it useful!**<br/>
+🐛 **Found a bug? [Report it here](https://github.com/RobinaMirbahar/Comic-Studio-Ai/issues)**<br/>
 🍌 **Check out the new Nano Banana project: [embroidery-samurai-nano-banana-veo](https://github.com/RobinaMirbahar/embroidery-samurai-nano-banana-veo)**
 
 </div>

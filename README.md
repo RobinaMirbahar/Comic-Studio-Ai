@@ -125,13 +125,13 @@ The entire multi-agent orchestration runs as a containerized FastAPI service on 
 ### The Creative Pipeline
 
 ```mermaid
-graph LR
+flowchart LR
     A["User Prompt"] --> B["Researcher Agent"]
     B --> C["Script Director"]
-    C --> D["Panel Generator\n(nano-banana)"]
+    C --> D["Panel Generator<br/>(nano-banana)"]
     D --> E["Dialogue Doctor"]
     E --> F["Style Advisor"]
-    F --> G["Imagen\nImage Generation"]
+    F --> G["Imagen<br/>Image Generation"]
     G --> H["PDF / Booklet Export"]
 ```
 

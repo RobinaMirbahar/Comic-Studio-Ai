@@ -128,12 +128,60 @@ async def refine_story(request: dict):
     modified = json.loads(match.group()) if match else story
     return JSONResponse(content={"story": modified})
 
+def reconcile_panel_entries(entries, expected_count, fallback_builder, label="entries"):
+    """Validate that entries cover unique panel_numbers 1..expected_count.
+
+    Preserves valid entries, flags duplicate/invalid/missing panel numbers in
+    warnings, and fills any missing slots using fallback_builder(panel_num).
+    """
+    warnings = []
+    expected_numbers = list(range(1, expected_count + 1))
+    by_panel = {}
+    counts = {}
+
+    if not isinstance(entries, list):
+        warnings.append(f"Invalid {label} payload; regenerated all {expected_count} slots.")
+        entries = []
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            warnings.append(f"Ignored non-object entry in {label}.")
+            continue
+        pnum = entry.get("panel_number")
+        if not isinstance(pnum, int) or isinstance(pnum, bool) or pnum not in expected_numbers:
+            warnings.append(f"Ignored out-of-range or invalid panel_number {pnum!r} in {label}.")
+            continue
+        counts[pnum] = counts.get(pnum, 0) + 1
+        if pnum not in by_panel:
+            by_panel[pnum] = entry
+
+    for pnum, count in sorted(counts.items()):
+        if count > 1:
+            warnings.append(
+                f"Duplicate panel_number {pnum} in {label} ({count} conflicting entries); "
+                f"kept first entry and flagged conflict."
+            )
+
+    normalized = []
+    for pnum in expected_numbers:
+        if pnum in by_panel:
+            normalized.append(by_panel[pnum])
+        else:
+            warnings.append(
+                f"Missing panel_number {pnum} in {label}; generated fallback entry."
+            )
+            normalized.append(fallback_builder(pnum))
+
+    return normalized, warnings
+
+
 @app.post("/generate-panels")
 async def generate_panels(request: dict):
     story = request.get("story")
     user_style = request.get("style", {})
     language = request.get("language", "English")
     panels_count = len(story.get("plot", []))
+    warnings = []
     style_instruction = ""
     if user_style.get("overall_style"):
         style_instruction += f" Use {user_style['overall_style']} art style."
@@ -155,17 +203,23 @@ async def generate_panels(request: dict):
     if panel_match:
         try:
             panels = json.loads(panel_match.group())
-        except:
+        except Exception:
             panels = []
-    if not panels or len(panels) != panels_count:
-        panels = []
-        for i in range(panels_count):
-            panels.append({
-                "panel_number": i+1,
-                "description": story.get("plot", [f"Panel {i+1} description"])[i] if i < len(story.get("plot", [])) else f"Panel {i+1}",
-                "characters_present": [c.split("-")[0].strip() for c in story.get("characters", [])],
-                "suggested_art_style": user_style.get("overall_style", "cartoon")
-            })
+
+    def _fallback_panel(pnum):
+        plot_list = story.get("plot", [])
+        idx = pnum - 1
+        return {
+            "panel_number": pnum,
+            "description": plot_list[idx] if idx < len(plot_list) else f"Panel {pnum}",
+            "characters_present": [c.split("-")[0].strip() for c in story.get("characters", [])],
+            "suggested_art_style": user_style.get("overall_style", "cartoon"),
+        }
+
+    panels, panel_warnings = reconcile_panel_entries(
+        panels, panels_count, _fallback_panel, label="panels"
+    )
+    warnings.extend(panel_warnings)
 
     dialogue_prompt = f"""
     You are a dialogue expert. For each panel description, add dialogue.
@@ -181,22 +235,28 @@ async def generate_panels(request: dict):
     if dialogue_match:
         try:
             dialogues = json.loads(dialogue_match.group())
-        except:
+        except Exception:
             dialogues = []
-    if not dialogues or len(dialogues) != panels_count:
-        dialogues = []
-        for i in range(panels_count):
-            panel_dialogues = []
-            for char in panels[i].get("characters_present", []):
-                panel_dialogues.append({
-                    "character": char,
-                    "text": f"Dialogue for {char} in panel {i+1}",
-                    "bubble_type": "speech"
-                })
-            dialogues.append({
-                "panel_number": i+1,
-                "dialogues": panel_dialogues
-            })
+
+    def _fallback_dialogue(pnum):
+        panel_obj = panels[pnum - 1]
+        panel_dialogues = [
+            {
+                "character": char,
+                "text": f"Dialogue for {char} in panel {pnum}",
+                "bubble_type": "speech",
+            }
+            for char in panel_obj.get("characters_present", [])
+        ]
+        return {
+            "panel_number": pnum,
+            "dialogues": panel_dialogues,
+        }
+
+    dialogues, dialogue_warnings = reconcile_panel_entries(
+        dialogues, panels_count, _fallback_dialogue, label="dialogues"
+    )
+    warnings.extend(dialogue_warnings)
 
     style_prompt = f"""
     You are a comic style advisor. Suggest an art style and language tone.
@@ -212,7 +272,7 @@ async def generate_panels(request: dict):
     if style_match:
         try:
             style_advice = json.loads(style_match.group())
-        except:
+        except Exception:
             style_advice = {}
     if not style_advice:
         style_advice = {
@@ -221,18 +281,31 @@ async def generate_panels(request: dict):
             "color_palette": user_style.get("color_palette", "warm")
         }
 
-    return JSONResponse(content={"panels": panels, "dialogues": dialogues, "style_advice": style_advice})
+    return JSONResponse(content={
+        "panels": panels,
+        "dialogues": dialogues,
+        "style_advice": style_advice,
+        "warnings": warnings,
+    })
 
 @app.post("/generate-images")
 async def generate_images(request: dict):
-    panels = request.get("panels")
+    panels = request.get("panels") or []
     style = request.get("style", {})
     dialogues = request.get("dialogues", [])
     language = request.get("language", "English")
     images = []
 
+    dialogues, warnings = reconcile_panel_entries(
+        dialogues,
+        len(panels),
+        lambda pnum: {"panel_number": pnum, "dialogues": []},
+        label="dialogues",
+    )
+    dialogue_by_panel = {d["panel_number"]: d for d in dialogues}
+
     for panel in panels:
-        panel_dialogue = next((d for d in dialogues if d["panel_number"] == panel["panel_number"]), None)
+        panel_dialogue = dialogue_by_panel.get(panel["panel_number"])
         dialogue_lines = []
         if panel_dialogue:
             for d in panel_dialogue["dialogues"]:
@@ -257,7 +330,7 @@ The speech bubbles should be drawn in the appropriate style (round for speech, c
             "description": panel['description'][:100] + "..."
         })
 
-    return JSONResponse(content={"images": images})
+    return JSONResponse(content={"images": images, "warnings": warnings})
 
 @app.post("/download-pdf")
 async def download_pdf(request: dict):

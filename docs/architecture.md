@@ -31,12 +31,12 @@ flowchart TB
 
     subgraph Agents["AI AGENTS"]
         direction TB
-        RA["Researcher Agent\n(Gemini 3.1 Flash)"]
-        SD["Script Director\n(Gemini 3.1 Flash)"]
-        PG["Panel Generator\n(nano-banana-pro-preview)"]
-        DD["Dialogue Doctor\n(nano-banana-pro-preview)"]
-        SA["Style Advisor\n(Gemini 3.1 Flash)"]
-        IM["Imagen\n(gemini-3.1-flash-image-preview)"]
+        RA["Researcher Agent<br/>(Gemini 3.1 Flash)"]
+        SD["Script Director<br/>(Gemini 3.1 Flash)"]
+        PG["Panel Generator<br/>(nano-banana-pro-preview)"]
+        DD["Dialogue Doctor<br/>(nano-banana-pro-preview)"]
+        SA["Style Advisor<br/>(Gemini 3.1 Flash)"]
+        IM["Imagen<br/>(gemini-3.1-flash-image-preview)"]
     end
 
     Client -->|HTTPS| CloudRun
@@ -203,16 +203,16 @@ User Prompt (e.g., "penguin in a desert")      User Image (optional)
 flowchart TB
     subgraph GCP["☁️ Google Cloud Platform"]
         subgraph CloudRun["🚀 Cloud Run"]
-            CR["FastAPI Container\ncomic-studio-ai\n2Gi memory · 2 vCPU · auto-scale 0–10"]
+            CR["FastAPI Container<br/>comic-studio-ai<br/>2Gi memory · 2 vCPU · auto-scale 0–10"]
         end
         subgraph SecretManager["🔐 Secret Manager"]
             SM["gemini-api-key (encrypted)"]
         end
         subgraph CloudBuild["🛠️ Cloud Build"]
-            CB["CI/CD on git push\nBuilds & deploys Docker image"]
+            CB["CI/CD on git push<br/>Builds & deploys Docker image"]
         end
         subgraph VertexAI["🧠 Vertex AI + Gemini API"]
-            VAI["gemini-3.1-flash\nnano-banana-pro-preview\ngemini-3.1-flash-image-preview"]
+            VAI["gemini-3.1-flash<br/>nano-banana-pro-preview<br/>gemini-3.1-flash-image-preview"]
         end
         CloudRun --> SecretManager
         CloudRun --> CloudBuild
